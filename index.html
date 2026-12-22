@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BLE Chat</title>
+<title>Local Chat</title>
 <style>
 *{box-sizing:border-box}
 body{font:16px system-ui;margin:0;height:100dvh;display:flex;flex-direction:column;background:#111;color:#eee}
@@ -15,74 +15,186 @@ button:disabled{opacity:.4}
 .m{padding:8px 12px;border-radius:12px;background:#333;max-width:80%;align-self:flex-start;overflow-wrap:anywhere}
 .me{background:#2563eb;align-self:flex-end}
 .sys{background:none;color:#999;align-self:center;font-size:13px}
+dialog{border:0;border-radius:12px;padding:16px;width:min(94vw,420px);background:#1c1c1c;color:#eee;text-align:center}
+dialog img,dialog video{width:100%;border-radius:8px}
+dialog img{background:#fff;image-rendering:pixelated}
+dialog button{margin:4px}
+[hidden]{display:none!important}
 </style>
 <header>
   <input id="name" placeholder="Your name" aria-label="Your name" maxlength="20">
-  <button id="conn">Connect</button>
+  <button id="host">Host</button>
+  <button id="join">Join</button>
 </header>
 <div id="log" aria-live="polite"></div>
 <form id="form">
   <input id="msg" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off">
   <button id="send" disabled>Send</button>
 </form>
+<dialog id="dlg">
+  <p id="hint"></p>
+  <img id="qr" alt="Pairing QR code">
+  <video id="video" playsinline muted></video>
+  <button id="next">Scan reply</button>
+  <button id="cancel">Cancel</button>
+</dialog>
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/jsQR.js"></script>
 <script>
-const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-      RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',
-      TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+// Star network: every guest connects to the host, which forwards messages.
+// Pairing: host shows an offer QR, guest scans it and shows an answer QR.
 const $=i=>document.getElementById(i);
-const id=crypto.getRandomValues(new Uint8Array(2)), bufs={};
-let dev,rx;
+const peers=new Set();   // open data channels
+let role,pending,stream,attempt=0;
 
 function log(t,c=''){
   const d=document.createElement('div');
   d.className='m '+c; d.textContent=t;
   $('log').append(d); d.scrollIntoView();
 }
-function state(on){
-  $('send').disabled=!on;
-  $('conn').textContent=on?'Disconnect':'Connect';
+function update(){
+  $('send').disabled=!peers.size;
+  $('host').disabled=role==='guest';
+  $('join').disabled=!!role;
 }
-// Packet: 2-byte sender ID + up to 18 bytes; messages end with \n
-function receive(e){
-  const v=e.target.value, b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
-  if(b.length<3||(b[0]===id[0]&&b[1]===id[1])) return;
-  const k=b[0]+','+b[1], a=bufs[k]??=[];
-  for(const x of b.subarray(2)){
-    if(x===10) log(new TextDecoder().decode(new Uint8Array(a.splice(0))));
-    else a.push(x);
+
+async function pipe(bytes,T){
+  const s=new Blob([bytes]).stream().pipeThrough(new T('deflate-raw'));
+  return new Uint8Array(await new Response(s).arrayBuffer());
+}
+async function pack(d){
+  const b=await pipe(new TextEncoder().encode(d.sdp),CompressionStream);
+  return d.type[0]+btoa(String.fromCharCode(...b));
+}
+async function unpack(text,type){
+  if(text[0]!==type[0]) throw Error('Wrong QR code');
+  const b=Uint8Array.from(atob(text.slice(1)),c=>c.charCodeAt(0));
+  return {type,sdp:new TextDecoder().decode(await pipe(b,DecompressionStream))};
+}
+
+// Camera permission also lets the browser offer its real Wi-Fi address,
+// so ask for it before creating a connection.
+async function camera(){
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+}
+function stopCamera(){
+  stream?.getTracks().forEach(t=>t.stop()); stream=null;
+}
+function view(hint,what,next){
+  $('hint').textContent=hint;
+  $('qr').hidden=what!=='qr';
+  $('video').hidden=what!=='video';
+  $('next').hidden=!next;
+  $('next').onclick=next;
+  if(!$('dlg').open) $('dlg').showModal();
+}
+function showQR(text,hint,next){
+  const q=qrcode(0,'L'); q.addData(text); q.make();
+  $('qr').src=q.createDataURL(6,24);
+  view(hint,'qr',next);
+}
+async function scan(hint,n){
+  view(hint,'video');
+  if(!stream) await camera();
+  const v=$('video'), c=document.createElement('canvas'), g=c.getContext('2d',{willReadFrequently:true});
+  v.srcObject=stream; await v.play();
+  while(n===attempt){
+    if(v.videoWidth){
+      c.width=v.videoWidth; c.height=v.videoHeight;
+      g.drawImage(v,0,0);
+      const r=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      if(r?.data){stopCamera(); return r.data}
+    }
+    await new Promise(f=>setTimeout(f,150));
   }
 }
-$('conn').onclick=async()=>{
-  if(dev?.gatt.connected) return dev.gatt.disconnect();
-  if(!navigator.bluetooth) return log('Web Bluetooth is unavailable here','sys');
-  $('conn').disabled=true;
-  try{
-    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
-    dev.ongattserverdisconnected=()=>{state(false);log('Disconnected','sys')};
-    const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
-    rx=await s.getCharacteristic(RX);
-    const tx=await s.getCharacteristic(TX);
-    tx.oncharacteristicvaluechanged=receive;
-    await tx.startNotifications();
-    state(true); log('Connected to '+(dev.name||'relay'),'sys');
-  }catch(e){
-    if(dev?.gatt.connected) dev.gatt.disconnect();
-    log(e.message,'sys');
-  }
-  $('conn').disabled=false;
-};
-$('form').onsubmit=async e=>{
+
+function connection(){
+  const pc=new RTCPeerConnection({iceServers:[]}); // local network only
+  pc.onconnectionstatechange=()=>{
+    if(pc.connectionState==='failed'){
+      log('Could not connect: are both on the same Wi-Fi?','sys');
+      if(pc===pending) close(); else pc.close();
+    }
+  };
+  return pc;
+}
+// Wait until all local addresses are in the description.
+function gathered(pc){
+  return new Promise(f=>{
+    const done=()=>pc.iceGatheringState==='complete'&&f();
+    pc.onicegatheringstatechange=done; done(); setTimeout(f,3000);
+  });
+}
+function attach(pc,ch){
+  ch.onopen=()=>{
+    peers.add(ch); if(pc===pending) pending=null;
+    $('dlg').close(); update(); log('Connected','sys');
+  };
+  ch.onclose=()=>{
+    if(!peers.delete(ch)) return;
+    pc.close(); if(role==='guest') role=null;
+    update(); log('Disconnected','sys');
+  };
+  ch.onmessage=e=>{
+    log(e.data);
+    if(role==='host') broadcast(e.data,ch);
+  };
+}
+function broadcast(t,except){
+  for(const p of peers) if(p!==except&&p.readyState==='open') p.send(t);
+}
+function close(){
+  attempt++; stopCamera();
+  pending?.close(); pending=null;
+  if(!peers.size) role=null;
+  $('dlg').close(); update();
+}
+
+async function run(who,steps){
+  close(); role=who; update();
+  const n=attempt;
+  try{await steps(n)}
+  catch(e){if(n===attempt){log(e.message,'sys'); close()}}
+}
+$('host').onclick=()=>run('host',async n=>{
+  view('Starting camera…');
+  await camera(); stopCamera();
+  const pc=pending=connection();
+  attach(pc,pc.createDataChannel('chat'));
+  await pc.setLocalDescription(await pc.createOffer());
+  await gathered(pc);
+  const code=await pack(pc.localDescription);
+  if(n!==attempt) return;
+  showQR(code,'1. Guest taps Join and scans this. 2. Then scan their reply.',async()=>{
+    try{
+      const text=await scan('Point at the guest’s reply QR',n);
+      if(n!==attempt) return;
+      await pc.setRemoteDescription(await unpack(text,'answer'));
+      view('Connecting…');
+    }catch(e){if(n===attempt){log(e.message,'sys'); close()}}
+  });
+});
+$('join').onclick=()=>run('guest',async n=>{
+  const text=await scan('Point at the host’s QR',n);
+  if(n!==attempt) return;
+  const pc=pending=connection();
+  pc.ondatachannel=e=>attach(pc,e.channel);
+  await pc.setRemoteDescription(await unpack(text,'offer'));
+  await pc.setLocalDescription(await pc.createAnswer());
+  await gathered(pc);
+  const code=await pack(pc.localDescription);
+  if(n===attempt) showQR(code,'Show this to the host');
+});
+$('cancel').onclick=close;
+$('dlg').oncancel=e=>{e.preventDefault(); close()};
+$('form').onsubmit=e=>{
   e.preventDefault();
   const t=$('msg').value.trim();
-  if(!t||$('send').disabled) return;
-  $('send').disabled=true;
-  try{
-    const d=new TextEncoder().encode(($('name').value.trim()||'Anon')+': '+t+'\n');
-    for(let i=0;i<d.length;i+=18)
-      await rx.writeValueWithResponse(new Uint8Array([...id,...d.subarray(i,i+18)]));
-    log(t,'me'); $('msg').value='';
-  }catch(e){log('Send failed: '+e.message,'sys')}
-  $('send').disabled=!dev?.gatt.connected;
+  if(!t||!peers.size) return;
+  broadcast(($('name').value.trim()||'Anon')+': '+t);
+  log(t,'me'); $('msg').value='';
 };
+navigator.serviceWorker?.register('sw.js');
 </script>
 </html>

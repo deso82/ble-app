@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BLE Chat</title>
+<style>
+*{box-sizing:border-box}
+body{font:16px system-ui;margin:0;height:100dvh;display:flex;flex-direction:column;background:#111;color:#eee}
+header,form{display:flex;gap:8px;padding:10px;background:#1c1c1c}
+input{flex:1;min-width:0}
+input,button{font:inherit;padding:10px;border:0;border-radius:8px;background:#333;color:#eee}
+button{background:#2563eb}
+button:disabled{opacity:.4}
+#log{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.m{padding:8px 12px;border-radius:12px;background:#333;max-width:80%;align-self:flex-start;overflow-wrap:anywhere}
+.me{background:#2563eb;align-self:flex-end}
+.sys{background:none;color:#999;align-self:center;font-size:13px}
+</style>
+<header>
+  <input id="name" placeholder="Your name" aria-label="Your name" maxlength="20">
+  <button id="conn">Connect</button>
+</header>
+<div id="log" aria-live="polite"></div>
+<form id="form">
+  <input id="msg" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off">
+  <button id="send" disabled>Send</button>
+</form>
+<script>
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',
+      RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',
+      TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const $=i=>document.getElementById(i);
+const id=crypto.getRandomValues(new Uint8Array(2)), bufs={};
+let dev,rx;
+
+function log(t,c=''){
+  const d=document.createElement('div');
+  d.className='m '+c; d.textContent=t;
+  $('log').append(d); d.scrollIntoView();
+}
+function state(on){
+  $('send').disabled=!on;
+  $('conn').textContent=on?'Disconnect':'Connect';
+}
+// Packet: 2-byte sender ID + up to 18 bytes; messages end with \n
+function receive(e){
+  const v=e.target.value, b=new Uint8Array(v.buffer,v.byteOffset,v.byteLength);
+  if(b.length<3||(b[0]===id[0]&&b[1]===id[1])) return;
+  const k=b[0]+','+b[1], a=bufs[k]??=[];
+  for(const x of b.subarray(2)){
+    if(x===10) log(new TextDecoder().decode(new Uint8Array(a.splice(0))));
+    else a.push(x);
+  }
+}
+$('conn').onclick=async()=>{
+  if(dev?.gatt.connected) return dev.gatt.disconnect();
+  if(!navigator.bluetooth) return log('Web Bluetooth is unavailable here','sys');
+  $('conn').disabled=true;
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});
+    dev.ongattserverdisconnected=()=>{state(false);log('Disconnected','sys')};
+    const s=await (await dev.gatt.connect()).getPrimaryService(SVC);
+    rx=await s.getCharacteristic(RX);
+    const tx=await s.getCharacteristic(TX);
+    tx.oncharacteristicvaluechanged=receive;
+    await tx.startNotifications();
+    state(true); log('Connected to '+(dev.name||'relay'),'sys');
+  }catch(e){
+    if(dev?.gatt.connected) dev.gatt.disconnect();
+    log(e.message,'sys');
+  }
+  $('conn').disabled=false;
+};
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const t=$('msg').value.trim();
+  if(!t||$('send').disabled) return;
+  $('send').disabled=true;
+  try{
+    const d=new TextEncoder().encode(($('name').value.trim()||'Anon')+': '+t+'\n');
+    for(let i=0;i<d.length;i+=18)
+      await rx.writeValueWithResponse(new Uint8Array([...id,...d.subarray(i,i+18)]));
+    log(t,'me'); $('msg').value='';
+  }catch(e){log('Send failed: '+e.message,'sys')}
+  $('send').disabled=!dev?.gatt.connected;
+};
+</script>
+</html>
