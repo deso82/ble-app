@@ -4,7 +4,18 @@ Bluetooth app to communicate between phones
 
 Web app: https://deso82.github.io/ble-app/ (Chrome or Edge; not iPhone Safari).
 
-## ESP32 relay
+## Raspberry Pi relay
+
+On Raspberry Pi OS, in a clone of this repo:
+
+```sh
+sudo apt install python3-dbus-next
+sudo python3 relay/relay.py
+```
+
+Keep it running, open the web app on each phone, tap **Connect** and pick **BLE Chat**.
+
+## ESP32 relay (alternative)
 
 1. In Arduino IDE, install the **esp32** board package and the **NimBLE-Arduino** library (2.x).
 2. Open `relay/relay.ino`, select your board and upload.
