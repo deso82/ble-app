@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Puzurs quiz</title>
+<meta name="description" content="A live Latvian Christmas quiz: songs, traditions and food. Scan, answer, score.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700&family=Yanone+Kaffeesatz:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#8a1428;--deep:#650c1b;--ink:#fff5e2;--gold:#f0b93a;--dark:#33060e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Yanone Kaffeesatz","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(44px,9vw,76px)}h2{font-size:clamp(28px,5.4vw,48px)}p{margin:0}
+button,input,select{font:700 18px/1.2 "Alegreya Sans",system-ui,sans-serif;min-height:48px;border-radius:6px;border:0;padding:10px 18px}
+button{cursor:pointer;background:var(--deep);color:var(--ink)}button.go{background:var(--gold);color:var(--dark)}
+button:disabled{cursor:default}input,select{background:var(--ink);color:var(--dark);width:100%}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#app{min-height:calc(100% - 64px);max-width:1100px;margin:auto;padding:8px 16px 32px;display:grid;align-content:center;gap:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;height:64px;padding:8px 16px;background:var(--deep)}
+header b{font:700 26px "Yanone Kaffeesatz","Arial Narrow",sans-serif}header button{background:var(--bg);padding:8px 14px}@media(max-width:480px){header{padding:8px}header button{padding:8px 9px;font-size:15px}header b{font-size:20px}header div{gap:5px}}
+header div{display:flex;gap:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 48px;align-items:center}
+.stack{display:grid;gap:14px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pz{width:100%;max-height:46vh;display:block;margin:auto}
+.qr{background:#fff;padding:12px;border-radius:6px;width:min(100%,320px);margin:auto}.qr svg{display:block;width:100%;height:auto}
+.code{font:700 64px/1 "Yanone Kaffeesatz","Arial Narrow",sans-serif;color:var(--gold)}
+.note{font-size:16px;overflow-wrap:anywhere}.warn{background:var(--ink);color:var(--dark);padding:12px 16px;border-radius:6px}
+label{display:grid;gap:4px}label.c{display:flex;align-items:center;gap:10px;min-height:44px}
+label.c input{width:22px;height:22px;min-height:0;accent-color:var(--gold)}
+.names{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}.names li{background:var(--deep);padding:6px 14px;border-radius:6px;font-weight:700}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts button{display:flex;align-items:center;gap:12px;text-align:start;min-height:92px;font-size:clamp(17px,2.8vw,25px);overflow-wrap:break-word;hyphens:auto}
+.opts svg{width:36px;height:36px;flex:none}.opts span{flex:1}.opts em{font-style:normal}
+.o0{background:#17543f!important}.o1{background:#1c3768!important}.o2{background:var(--gold)!important;color:var(--dark)!important}.o3{background:var(--ink)!important;color:var(--dark)!important}
+.dim{opacity:.32}.pick{outline:5px solid #fff;outline-offset:2px}
+.bar{height:12px;background:var(--deep);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);width:100%}
+.meta{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+ol.sc{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+ol.sc li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:10px 14px;background:var(--deep);border-radius:6px;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+ol.sc li:first-child{background:var(--gold);color:var(--dark)}ol.sc li.me{outline:2px solid var(--ink)}
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);width:min(92vw,480px);max-height:84vh;padding:20px}dialog::backdrop{background:#2a040bcc}
+dialog h2{margin-bottom:14px}dialog button{margin-top:14px;width:100%}
+@media(max-width:480px){.opts button{padding:10px;gap:6px;min-height:112px;flex-direction:column;align-items:flex-start}.opts span{flex:none;width:100%}.opts svg{width:26px;height:26px}}
+@media(prefers-reduced-motion:no-preference){.pz .sw{animation:sw 7s ease-in-out infinite alternate;transform-origin:200px 0}@keyframes sw{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}}
+</style></head><body>
+<header><b>Puzurs</b><div><button id="qr" hidden>QR</button><button id="rst" hidden></button><button id="pts" hidden></button><button id="lang"></button></div></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>{
+// QUESTIONS: [category, English, Latvian, options]. The FIRST option is correct; options are shuffled in play.
+// An option is a string, or [English, Latvian]. Categories: s = songs, x = Christmas, f = food.
+const Q=[
+['x','How many dishes does the traditional Christmas Eve table need?','Cik ēdieniem pēc tradīcijas jābūt Ziemassvētku vakara galdā?',['9','3','5','7']],
+['x','Why must you finish all your grey peas at Christmas?','Kāpēc Ziemassvētkos jāapēd visi pelēkie zirņi?',[['So there are no tears next year','Lai nākamgad nebūtu jāraud'],['So it snows until Easter','Lai snigtu līdz Lieldienām'],['So you grow taller','Lai izaugtu garāks'],['So the cat stays home','Lai kaķis paliktu mājās']]],
+['x','What is dragged around the house and then burned at the winter solstice?','Ko ziemas saulgriežos velk apkārt mājai un pēc tam sadedzina?',[['A log','Bluķi'],['A boat','Laivu'],['A straw hat','Salmu cepuri'],['A barrel of beer','Alus mucu']]],
+['x','What does burning the solstice log symbolise?','Ko simbolizē bluķa dedzināšana?',[['Getting rid of the old year’s troubles','Atbrīvošanos no vecā gada nedienām'],['Calling guests to a wedding','Viesu aicināšanu uz kāzām'],['The start of the fishing season','Zvejas sezonas sākumu'],['The end of the harvest','Ražas novākšanas beigas']]],
+['x','What is a puzurs, the hanging geometric decoration, traditionally made of?','No kā tradicionāli gatavo puzuru?',[['Straw or reeds','Salmiem vai niedrēm'],['Glass','Stikla'],['Amber','Dzintara'],['Wool','Vilnas']]],
+['x','What are the masked winter visitors who go from house to house called?','Kā sauc maskotos ļaudis, kas ziemā iet no mājas uz māju?',['Ķekatnieki','Līgotāji','Talcinieki','Zvejnieki']],
+['x','Riga claims one of the first decorated Christmas trees. From which year?','Rīga lepojas ar vienu no pirmajām rotātajām Ziemassvētku eglēm. Kurā gadā tā bijusi?',['1510','1710','1810','1910']],
+['x','What do children traditionally do before getting a present?','Kas bērniem parasti jādara, lai saņemtu dāvanu?',[['Recite a poem','Jānoskaita dzejolis'],['Chop firewood','Jāsaskalda malka'],['Bake bread','Jāizcep maize'],['Milk a cow','Jāizslauc govs']]],
+['x','Which natural event did the ancient Latvian winter festival celebrate?','Kādu dabas notikumu svinēja senajos latviešu ziemas svētkos?',[['The winter solstice','Ziemas saulgriežus'],['The first snow','Pirmo sniegu'],['The full moon','Pilnmēnesi'],['The ice breaking up','Ledus iešanu']]],
+['x','Why keep a carp scale from the festive table in your wallet?','Kāpēc karpas zvīņu no svētku galda glabā makā?',[['To attract money','Lai būtu nauda'],['To find a spouse','Lai atrastu mūža draugu'],['To avoid colds','Lai nesaaukstētos'],['To catch more fish','Lai labāk ķertos zivis']]],
+['x','Which tree is the usual Latvian Christmas tree?','Kurš koks Latvijā parasti ir Ziemassvētku koks?',[['Spruce','Egle'],['Oak','Ozols'],['Birch','Bērzs'],['Linden','Liepa']]],
+['x','How do you say “Merry Christmas” in Latvian?','Kā latviski saka “Merry Christmas”?',['Priecīgus Ziemassvētkus!','Priecīgas Lieldienas!','Labu apetīti!','Ar labu nakti!']],
+['x','Which of these belongs to midsummer, NOT Christmas?','Kas no šī pieder Jāņiem, NEVIS Ziemassvētkiem?',[['Wearing oak-leaf wreaths','Ozollapu vainagi'],['Dragging the log','Bluķa vilkšana'],['Hanging up a puzurs','Puzura karināšana'],['Baking gingerbread','Piparkūku cepšana']]],
+['x','How many main candles are on an Advent wreath?','Cik galveno sveču ir Adventes vainagā?',['4','2','6','9']],
+['x','What is Christmas Eve called in Latvian?','Kā latviski sauc 24. decembra vakaru?',['Ziemassvētku vakars','Līgo vakars','Mārtiņu vakars','Meteņu vakars']],
+['f','What is the classic filling of Latvian pīrāgi?','Kāds ir klasiskais latviešu pīrāgu pildījums?',[['Smoked bacon and onion','Kūpināts speķis un sīpoli'],['Apple and cinnamon','Āboli un kanēlis'],['Herring and egg','Siļķe un ola'],['Pumpkin and honey','Ķirbis un medus']]],
+['f','What are grey peas usually served with?','Ar ko parasti pasniedz pelēkos zirņus?',[['Bacon and onion','Speķi un sīpoliem'],['Strawberry jam','Zemeņu ievārījumu'],['Smoked eel','Kūpinātu zuti'],['Honey and nuts','Medu un riekstiem']]],
+['f','What does the word piparkūkas (gingerbread) literally mean?','Ko burtiski nozīmē vārds “piparkūkas”?',[['Pepper cakes','Piparu kūkas'],['Winter cakes','Ziemas kūkas'],['Star cakes','Zvaigžņu kūkas'],['Honey cakes','Medus kūkas']]],
+['f','Which grain is rupjmaize made from?','No kādiem graudiem cep rupjmaizi?',[['Rye','Rudziem'],['Rice','Rīsiem'],['Corn','Kukurūzas'],['Buckwheat','Griķiem']]],
+['f','What is layered in rupjmaizes kārtojums?','Kas ir rupjmaizes kārtojumā?',[['Rye bread crumbs, cream and jam','Rupjmaize, putukrējums un ievārījums'],['Potatoes, bacon and cheese','Kartupeļi, speķis un siers'],['Pancakes, curd and dill','Pankūkas, biezpiens un dilles'],['Cabbage, rice and meat','Kāposti, rīsi un gaļa']]],
+['f','Which seeds are in Jāņu siers?','Kādas sēklas liek Jāņu sierā?',[['Caraway','Ķimenes'],['Sesame','Sezama'],['Poppy','Magoņu'],['Sunflower','Saulespuķu']]],
+['f','What is skābeņu zupa made with?','Kas ir skābeņu zupas galvenā sastāvdaļa?',[['Sorrel','Skābenes'],['Lemons','Citroni'],['Sour cherries','Skābie ķirši'],['Pickles','Marinēti gurķi']]],
+['f','Which vegetables fill a sklandrausis?','Ar kādiem dārzeņiem pilda sklandrausi?',[['Potato and carrot','Kartupeļiem un burkāniem'],['Beetroot and cabbage','Bietēm un kāpostiem'],['Pumpkin and pea','Ķirbi un zirņiem'],['Onion and radish','Sīpoliem un redīsiem']]],
+['f','Which region does sklandrausis come from?','No kura novada nāk sklandrausis?',['Kurzeme','Latgale','Vidzeme','Zemgale']],
+['f','What is Riga Black Balsam?','Kas ir Rīgas Melnais balzams?',[['A strong herbal bitter','Stiprs zāļu dzēriens'],['A dark honey','Tumšs medus'],['A coffee blend','Kafijas maisījums'],['A blackcurrant juice','Upeņu sula']]],
+['f','What is traditional kvass fermented from?','No kā tradicionāli raudzē kvasu?',[['Rye bread','Rudzu maizes'],['Apples','Āboliem'],['Milk','Piena'],['Potatoes','Kartupeļiem']]],
+['f','What makes Latvian cold soup pink?','Kas aukstajai zupai piešķir rozā krāsu?',[['Beetroot','Bietes'],['Tomatoes','Tomāti'],['Cranberries','Dzērvenes'],['Red cabbage','Sarkanie kāposti']]],
+['f','What are šprotes?','Kas ir šprotes?',[['Small smoked fish in oil','Mazas kūpinātas zivis eļļā'],['Pickled mushrooms','Marinētas sēnes'],['Thin rye crackers','Plāni rudzu cepumi'],['Dried apple rings','Žāvēti ābolu gredzeni']]],
+['f','What is the town of Carnikava famous for?','Ar ko slavena Carnikava?',[['Lampreys','Nēģiem'],['Cheese','Sieru'],['Gingerbread','Piparkūkām'],['Honey','Medu']]],
+['f','When is a sweet kliņģeris most typically served?','Kad visbiežāk galdā ceļ kliņģeri?',[['On birthdays and name days','Dzimšanas un vārda dienās'],['Before a sauna','Pirms pirts'],['Only at Easter','Tikai Lieldienās'],['On the first school day','Pirmajā skolas dienā']]],
+['f','What is debesmanna (“manna from heaven”)?','Kas ir debesmanna?',[['A whipped semolina and berry dessert','Saputots mannas un ogu deserts'],['A clear fish soup','Dzidra zivju zupa'],['A baked potato dish','Kartupeļu sacepums'],['A spiced beer','Alus ar garšvielām']]],
+['f','Which jam typically goes with Christmas blood sausage?','Kāds ievārījums parasti piederas pie Ziemassvētku asinsdesas?',[['Lingonberry','Brūkleņu'],['Apricot','Aprikožu'],['Orange','Apelsīnu'],['Plum','Plūmju']]],
+['f','What goes on the plate as štovēti kāposti?','Kas ir štovēti kāposti?',[['Slow-braised cabbage','Lēni sautēti kāposti'],['Raw cabbage salad','Svaigu kāpostu salāti'],['Fried cabbage pancakes','Ceptas kāpostu pankūkas'],['Cabbage juice','Kāpostu sula']]],
+['s','Who composed the national anthem “Dievs, svētī Latviju!”?','Kas komponēja himnu “Dievs, svētī Latviju!”?',['Baumaņu Kārlis','Raimonds Pauls','Emīls Dārziņš','Imants Kalniņš']],
+['s','“Klusa nakts” is the Latvian version of which carol?','Kuras pasaulslavenās dziesmas latviskā versija ir “Klusa nakts”?',['Silent Night','Jingle Bells','Deck the Halls','White Christmas']],
+['s','“Zvaniņš skan” is the Latvian version of which song?','Kuras dziesmas latviskā versija ir “Zvaniņš skan”?',['Jingle Bells','Silent Night','Last Christmas','Let It Snow']],
+['s','Which word is a typical refrain in Latvian winter solstice folk songs?','Kurš vārds ir raksturīgs refrēns ziemas saulgriežu tautasdziesmās?',['Kaladū','Līgo','Aijā','Urrā']],
+['s','At which celebration are “līgo” songs sung?','Kuros svētkos dzied līgotnes?',[['Midsummer (Jāņi)','Jāņos'],['Christmas','Ziemassvētkos'],['Easter','Lieldienās'],['Independence Day','18. novembrī']]],
+['s','“Pūt, vējiņi” is what kind of song?','Kas ir dziesma “Pūt, vējiņi”?',[['A folk song','Tautasdziesma'],['A Eurovision entry','Eirovīzijas dziesma'],['A film score by Pauls','Paula kinomūzika'],['A church hymn','Baznīcas korālis']]],
+['s','Who composed “Dāvāja Māriņa”, known abroad as “Million Roses”?','Kas komponēja “Dāvāja Māriņa”, ko pasaulē pazīst kā “Miljons rožu”?',['Raimonds Pauls','Jāzeps Vītols','Mārtiņš Brauns','Uldis Marhilēvičs']],
+['s','Who won Eurovision for Latvia in 2002?','Kas 2002. gadā Latvijai uzvarēja Eirovīzijā?',['Marie N','Prāta Vētra','Aminata','Samanta Tīna']],
+['s','What is the band Brainstorm called in Latvian?','Kā latviski sauc grupu “Brainstorm”?',['Prāta Vētra','Līvi','Jumprava','Credo']],
+['s','When was the first Latvian Song Festival?','Kurā gadā notika pirmie Vispārējie latviešu dziedāšanas svētki?',['1873','1918','1791','1990']],
+['s','Who composed the choral song “Gaismas pils”?','Kas komponēja kora dziesmu “Gaismas pils”?',['Jāzeps Vītols','Raimonds Pauls','Zigmars Liepiņš','Baumaņu Kārlis']],
+['s','What are dainas?','Kas ir dainas?',[['Short Latvian folk songs','Īsas latviešu tautasdziesmas'],['Wooden flutes','Koka stabules'],['Christmas dances','Ziemassvētku dejas'],['Church bells','Baznīcas zvani']]],
+['s','Who is called the “Father of the Dainas”?','Kuru dēvē par Dainu tēvu?',['Krišjānis Barons','Rainis','Andrejs Pumpurs','Krišjānis Valdemārs']],
+['s','What is the traditional Latvian plucked string instrument?','Kā sauc latviešu tradicionālo strinkšķināmo stīgu instrumentu?',['Kokle','Stabule','Ģīga','Trīdeksnis']],
+['s','Who composed “Saule, Pērkons, Daugava”?','Kas komponēja “Saule, Pērkons, Daugava”?',['Mārtiņš Brauns','Raimonds Pauls','Emilis Melngailis','Jāzeps Vītols']],
+['s','Who represented Latvia at Eurovision 2025?','Kas pārstāvēja Latviju Eirovīzijā 2025. gadā?',['Tautumeitas','Citi Zēni','Dons','Sudden Lights']],
+['s','Which vegetable dish made Citi Zēni famous at Eurovision 2022?','Par kādu ēdienu Eirovīzijā 2022 dziedāja Citi Zēni?',[['Salad','Salātiem'],['Soup','Zupu'],['Pickles','Gurķiem'],['Potato pancakes','Kartupeļu pankūkām']]],
+];
+const T={en:{tag:'A live quiz of Latvian songs, Christmas and food. Everyone answers on their own phone.',host:'Host a game',or:'Joining? Enter the game code',join:'Join',code:'Game code',name:'Your name',lob:'Scan to join',at:'or enter this code on the same page',qs:'Questions',sec:'Seconds each',s:'Songs',x:'Christmas',f:'Food',me:'I’m playing too',start:'Start quiz',pts:'Points',close:'Close',none:'No players yet',wait:'You’re in! Watch for the first question.',sent:'Answer locked in',time:'Time’s up',ok:'Correct!',no:'Not this time',skip:'No answer',next:'Next question',fin:'Show the winner',rev:'Reveal answer',win:'wins!',again:'Play again',conn:'Connecting…',lost:'No connection for guests here. Put this page online (https) so phones can join. You can still play solo.',ans:'answered',quit:'Leave',find:'Looking for the game…',nf:'Game not found yet. Check the code and that the host’s page is open.',vis:'Use first names or nicknames: the game runs over a public relay.',q:'Question',copy:'Copy link',copied:'Copied',rst:'Restart',rstq:'Restart the game?',same:'Restart, keep players',all:'Reset everything',info:'Restart sets all points to 0. Reset also removes all players, who then join again with the same QR code.',addr:'Web address of this page, once it is online',chg:'Change address',gen:'Generate QR code',need:'Phones can’t open a file on your device. Upload this page, paste its address here and the QR code appears.',bad:'Enter a full address starting with https://'},
+lv:{tag:'Tiešsaistes viktorīna par latviešu dziesmām, Ziemassvētkiem un ēdieniem. Katrs atbild savā telefonā.',host:'Sākt jaunu spēli',or:'Pievienojies? Ievadi spēles kodu',join:'Pievienoties',code:'Spēles kods',name:'Tavs vārds',lob:'Noskenē un piedalies',at:'vai ievadi šo kodu tajā pašā lapā',qs:'Jautājumi',sec:'Sekundes katram',s:'Dziesmas',x:'Ziemassvētki',f:'Ēdieni',me:'Es arī spēlēju',start:'Sākt viktorīnu',pts:'Punkti',close:'Aizvērt',none:'Vēl nav spēlētāju',wait:'Tu esi spēlē! Gaidi pirmo jautājumu.',sent:'Atbilde pieņemta',time:'Laiks beidzies',ok:'Pareizi!',no:'Šoreiz ne',skip:'Nav atbildes',next:'Nākamais jautājums',fin:'Rādīt uzvarētāju',rev:'Rādīt atbildi',win:'uzvar!',again:'Spēlēt vēlreiz',conn:'Savienojas…',lost:'Viesi šeit nevar pievienoties. Ievieto lapu internetā (https). Vari spēlēt viens.',ans:'atbildēja',quit:'Iziet',find:'Meklē spēli…',nf:'Spēle vēl nav atrasta. Pārbaudi kodu un vai vadītāja lapa ir atvērta.',vis:'Izmanto vārdu vai segvārdu: spēle notiek caur publisku serveri.',q:'Jautājums',copy:'Kopēt saiti',copied:'Nokopēts',rst:'No jauna',rstq:'Sākt spēli no jauna?',same:'No jauna, paturēt spēlētājus',all:'Atiestatīt visu',info:'Sākot no jauna, visi punkti kļūst 0. Atiestatot tiek noņemti arī spēlētāji, un viņi pievienojas vēlreiz ar to pašu QR kodu.',addr:'Šīs lapas adrese internetā',chg:'Mainīt adresi',gen:'Izveidot QR kodu',need:'Telefoni nevar atvērt failu tavā ierīcē. Augšupielādē šo lapu, ielīmē tās adresi, un parādīsies QR kods.',bad:'Ievadi pilnu adresi, kas sākas ar https://'}};
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const ls={g(k,s=localStorage){try{return JSON.parse(s.getItem(k))}catch{return null}},p(k,v,s=localStorage){try{s.setItem(k,JSON.stringify(v))}catch{}},d(k,s=localStorage){try{s.removeItem(k)}catch{}}};
+const ses=(()=>{try{return sessionStorage}catch{return null}})();
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let L=ls.g('pz-lang')||(/^lv/.test(navigator.language)?'lv':'en'),role='home',cl=null,st=null,code='',pick=null,end=0,key='',net='wait',me='',H=null,seen=false,inG=false,joinT=0;
+const t=k=>T[L][k],loc=o=>Array.isArray(o)?o[L==='lv'?1:0]:o;
+const ICON=['M12 1l3 6 7-3-3 7 4 1-4 2 3 6-7-3-3 6-3-6-7 3 3-6-4-2 4-1-3-7 7 3z','M9 1h6v8h8v6h-8v8H9v-8H1V9h8z','M12 1l11 11-11 11L1 12zM12 8l-4 4 4 4 4-4z','M1 15l5.5-9 5.5 7 5.5-7L23 15l-3 4-3-5-5 7-5-7-3 5z'];
+const ico=i=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON[i]}"/></svg>`;
+// one straw octahedron: outline, front edges and shaded facets
+const oct=(x,y,r)=>{const T=[x,y-r*1.3],B=[x,y+r*1.3],W=[x-r,y],E=[x+r,y],F=[x-r*.2,y+r*.25],K=[x+r*.2,y-r*.25],p=a=>a.map(q=>q.join()).join(' ');
+return `<polygon points="${p([T,W,F])}" fill="#f0b93a" opacity=".28"/><polygon points="${p([F,E,B])}" fill="#33060e" opacity=".3"/><g fill="none" stroke-linejoin="round"><path stroke="#c98a22" stroke-width="3" d="M${T} L${K} L${B} M${W} L${K} L${E}"/><path stroke="#ffd978" stroke-width="5" d="M${T} L${W} L${B} L${E} Z M${T} L${F} L${B} M${W} L${F} L${E}"/></g>`};
+const thread=(x,a,b)=>`<path d="M${x} ${a}V${b}" stroke="#fff5e2" stroke-width="1.5"/>`;
+const PZ=()=>`<svg class="pz" viewBox="0 0 400 400" role="img" aria-label="Puzurs"><g fill="#fff5e2">${[[30,60],[80,330],[350,40],[375,260],[20,210],[330,370],[60,130],[300,20],[385,150]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${2+i%3}"/>`).join('')}</g><g class="sw">${thread(200,0,40)}${oct(200,157,90)}${thread(110,157,215)+oct(110,254,30)}${thread(290,157,215)+oct(290,254,30)}${thread(200,274,296)+oct(200,342,35)}${oct(200,157,30)}</g></svg>`;
+
+/* ---------- network ---------- */
+const base=()=>'puzurs-lv-quiz/'+code+'/';
+const web=/^https?:$/.test(location.protocol),online=()=>!!self.mqtt;
+const send=(topic,o,retain=false)=>{if(cl)cl.publish(base()+topic,o===''?'':JSON.stringify(o),{qos:1,retain})};
+function open(url,sub,onMsg,onUp){
+  const c=mqtt.connect(url,{clientId:'pz'+Math.random().toString(36).slice(2,12),connectTimeout:7000,reconnectPeriod:1500,keepalive:20});
+  c.on('connect',()=>c.subscribe(base()+sub,{qos:1},()=>onUp()));
+  c.on('message',(tp,b)=>{let m;try{m=JSON.parse(b.toString())}catch{return}onMsg(tp,m)});
+  c.on('error',()=>{});return c}
+
+/* ---------- host ---------- */
+const save=()=>ls.p('pz-host',H,ses);
+const pub=()=>{const q=H.v==='q'||H.v==='r';
+  st={v:H.v,k:H.k,n:H.n,N:H.deck.length,...(q?{id:H.deck[H.n],ord:H.ord,sec:H.sec,left:Math.max(0,H.end-Date.now())}:{}),cnt:Object.keys(H.ans).length,
+   pl:Object.entries(H.pl).map(([id,p])=>({id,n:p.n,p:p.p,d:p.d,a:H.v==='r'?H.ans[id]?.a??-1:undefined}))};
+  end=Date.now()+(st.left||0);save();send('state',st,true);draw()};
+function hostOpen(i=0){
+  if(!online()){net='lost';return draw()}
+  if(i>=BROKERS.length){net='lost';return draw()}
+  code=i+code.slice(1);H.code=code;let up=false;
+  cl=open(BROKERS[i],'in/+',hostMsg,()=>{up=true;net='ok';pub()});
+  setTimeout(()=>{if(!up&&role==='host'){cl.end(true);cl=null;hostOpen(i+1)}},8000)}
+function hostNew(){role='host';me='host';code='0'+String(Math.random()*1e4|0).padStart(4,'0');
+  H={code,v:'lobby',k:0,n:0,deck:[],ord:[],ans:{},pl:{},end:0,sec:20,num:10,cats:['s','x','f'],play:false};net='wait';pub();hostOpen()}
+function addP(id,n){n=String(n||'').trim().slice(0,16)||'?';const used=Object.entries(H.pl).filter(([k])=>k!==id).map(([,p])=>p.n);
+  let m=n,i=2;while(used.includes(m))m=n+' '+i++;if(H.pl[id])H.pl[id].n=m;else if(Object.keys(H.pl).length<80)H.pl[id]={n:m,p:0,d:0}}
+function hostMsg(tp,m){const id=tp.split('/').pop();if(!m||!/^[a-z0-9]{6,20}$/.test(id))return;
+  if(m.t==='join'){addP(id,m.n);pub()}
+  else if(m.t==='ans')answer(id,m.k,m.a)}
+function answer(id,k,a){if(H.v!=='q'||k!==H.k||!H.pl[id]||H.ans[id]||!(a>=0&&a<4)||Date.now()>H.end+400)return;
+  H.ans[id]={a:a|0,left:Math.max(0,H.end-Date.now())};
+  if(Object.keys(H.ans).length>=Object.keys(H.pl).length)reveal();else pub()}
+function ask(){H.v='q';H.k++;H.ans={};H.ord=shuf([0,1,2,3]);H.end=Date.now()+H.sec*1000;pub()}
+function reveal(){if(H.v!=='q')return;H.v='r';
+  for(const[id,p]of Object.entries(H.pl)){const a=H.ans[id];p.d=a&&H.ord[a.a]===0?500+Math.round(500*a.left/(H.sec*1000)):0;p.p+=p.d}pub()}
+function start(){const old=ls.g('pz-used')||[],pool=Q.map((q,i)=>i).filter(i=>H.cats.includes(Q[i][0]));
+  let fresh=shuf(pool.filter(i=>!old.includes(i))),rest=shuf(pool.filter(i=>old.includes(i)));
+  H.deck=[...fresh,...rest].slice(0,H.num);ls.p('pz-used',fresh.length<H.num?H.deck:[...old,...H.deck]);
+  for(const p of Object.values(H.pl))p.p=p.d=0;H.n=0;ask();
+  navigator.wakeLock?.request('screen').catch(()=>{})}
+function restart(all){pick=null;H.v='lobby';H.k++;H.n=0;H.ans={};H.deck=[];
+  if(all){H.pl={};H.play=false}else for(const p of Object.values(H.pl))p.p=p.d=0;
+  $('#dlg').close();pub()}
+const next=()=>{if(H.n+1<H.deck.length){H.n++;ask()}else{H.v='end';pub()}};
+
+/* ---------- player ---------- */
+function playJoin(name){me=ls.g('pz-id');if(!/^[a-z0-9]{6,20}$/.test(me||'')){me=Array.from({length:12},()=>(Math.random()*36|0).toString(36)).join('');ls.p('pz-id',me)}
+  ls.p('pz-name',name);role='play';st=null;seen=inG=false;joinT=Date.now();key='';draw();
+  const url=BROKERS[+code[0]];if(!online()||!url)return;
+  cl=open(url,'state',(tp,m)=>{if(!m||!['lobby','q','r','end'].includes(m.v)||!Array.isArray(m.pl))return;
+    if((m.v==='q'||m.v==='r')&&(!Q[m.id]||!Array.isArray(m.ord)||m.ord.length!==4||m.ord.some(o=>![0,1,2,3].includes(o))))return;
+    if(m.pl.some(p=>p.id===me))inG=true;
+    else if(inG){const c=cl;cl=null;c.end();role='home';st=null;pick=null;key='';if($('#dlg').open)$('#dlg').close();return draw()} // host reset: join again
+    if(!st||m.k!==st.k)pick=null;st=m;end=Date.now()+(+m.left||0);seen=true;
+    draw()},()=>send('in/'+me,{t:'join',n:name}));}
+function leave(){if(role==='host'){send('state','',true);ls.d('pz-host',ses)}const c=cl;cl=null;c?.end();role='home';st=null;H=null;net='wait';pick=null;code='';key='';history.replaceState(null,'',location.pathname+location.search);draw()}
+function tap(i){if(pick!==null||st?.v!=='q'||Date.now()>end)return;pick=i;
+  if(role==='host')answer('host',st.k,i);else{send('in/'+me,{t:'ans',k:st.k,a:i});draw()}}
+
+/* ---------- views ---------- */
+const board=()=>{const a=[...(st?.pl||[])].sort((x,y)=>y.p-x.p);return a.length?`<ol class="sc">${a.map((p,i)=>`<li class="${p.id===me?'me':''}"><span>${i+1}</span><span>${esc(p.n)}</span><span>${p.p|0}</span></li>`).join('')}</ol>`:`<p>${t('none')}</p>`};
+const site=()=>web?location.href.split('#')[0]:ls.g('pz-url'),link=()=>site()+'#'+code;
+const qrBox=()=>{if(!site()||!self.qrcode)return `<p class="warn">${t('need')}</p><form id="uf" class="stack"><label>${t('addr')}<input id="ui" type="url" inputmode="url" required placeholder="https://"></label><button class="go">${t('gen')}</button><p id="um" role="alert"></p></form>`;
+  const g=qrcode(0,'M');g.addData(link());g.make();
+  return `<div class="qr">${g.createSvgTag({cellSize:6,margin:0,scalable:true})}</div><p>${t('at')}</p><div class="code">${esc(code)}</div><p class="note">${esc(link())}</p><div class="row" style="justify-content:center">${btn('copy',t('copy'))}${web?'':btn('chg',t('chg'))}</div>`};
+const btn=(id,x,c='')=>`<button id="${id}" class="${c}">${x}</button>`;
+function draw(){
+  document.documentElement.lang=L;$('#lang').textContent=L==='lv'?'English':'Latviski';
+  $('#pts').textContent=t('pts');$('#pts').hidden=!st;$('#rst').textContent=t('rst');$('#rst').hidden=role!=='host';$('#qr').hidden=role!=='host'||net!=='ok'||st?.v==='lobby';
+  if($('#dlg').open&&$('#brd'))$('#brd').innerHTML=board();
+  const inGame=st&&(st.v==='q'),k=[role,L,st?.k,st?.v,pick].join();
+  if(inGame&&k===key){$('#cnt').textContent=(st.cnt|0)+' / '+st.pl.length+' '+t('ans');return}
+  if(inGame&&key.split(',')[3]!=='q'&&$('#dlg').open)$('#dlg').close();
+  key=k;const f=document.activeElement,keep=app.contains(f)&&f.matches('input:not([type=checkbox])')&&[f.id,f.value];
+  if(role==='home')app.innerHTML=/^\d{5}$/.test(code)?nameView():homeView();
+  else if(!st)app.innerHTML=`<h2 id="find">${t('find')}</h2><p class="note">${esc(code)}</p><div>${btn('quit',t('quit'))}</div>`;
+  else app.innerHTML=({lobby:role==='host'?hostLobby:waitView,q:qView,r:qView,end:endView})[st.v]();
+  if(keep&&$('#'+keep[0])){const i=$('#'+keep[0]);i.value=keep[1];i.focus()}
+  tick()}
+const homeView=()=>`<div class="two">${PZ()}<div class="stack"><h1>Puzurs</h1><p>${t('tag')}</p>${btn('host',t('host'),'go')}<form id="cf" class="stack"><label>${t('or')}<input id="ci" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required autocomplete="off" placeholder="00000"></label><button>${t('join')}</button></form></div></div>`;
+const nameView=()=>`<div class="two">${PZ()}<form id="nf" class="stack"><h2>${t('code')} ${esc(code)}</h2><label>${t('name')}<input id="ni" maxlength="16" required autocomplete="given-name" value="${esc(ls.g('pz-name')||'')}"></label><button class="go">${t('join')}</button><p class="note">${t('vis')}</p></form></div>`;
+const waitView=()=>`${PZ()}<h2>${t('wait')}</h2><ul class="names">${names()}</ul><div>${btn('quit',t('quit'))}</div>`;
+const names=()=>st.pl.map(p=>`<li>${esc(p.n)}</li>`).join('');
+function hostLobby(){const sel=(id,l,v,a)=>`<label>${l}<select id="${id}">${a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select></label>`,chk=(id,l,c)=>`<label class="c"><input type="checkbox" id="${id}"${c?' checked':''}>${l}</label>`;
+  return `<div class="two"><div class="stack" style="text-align:center">${net==='ok'?`<h2>${t('lob')}</h2>${qrBox()}`:net==='wait'?`<h2>${t('conn')}</h2>`:`${PZ()}<p class="warn">${t(net)}</p>`}</div>
+  <div class="stack"><div class="two" style="gap:14px;grid-template-columns:1fr 1fr">${sel('num',t('qs'),H.num,[5,10,15,20])}${sel('secs',t('sec'),H.sec,[10,15,20,30])}</div><div class="row">${['s','x','f'].map(c=>chk('c-'+c,t(c),H.cats.includes(c))).join('')}</div>${chk('play',t('me'),H.play)}${H.play?`<label>${t('name')}<input id="hn" maxlength="16" value="${esc(H.pl.host?.n||'')}"></label>`:''}
+  <ul class="names">${names()||t('none')}</ul><div class="row"><button id="start" class="go"${st.pl.length?'':' disabled style="opacity:.5"'}>${t('start')}</button>${btn('quit',t('quit'))}</div></div></div>`}
+function qView(){const q=Q[st.id],r=st.v==='r',mine=st.pl.find(p=>p.id===me),can=role==='play'||H.play,got=r&&mine?mine.a:pick;
+  const n=i=>st.pl.filter(p=>p.a===i).length;
+  return `<div class="meta"><span>${t('q')} ${(st.n|0)+1} / ${st.N|0} · ${t(q[0])}</span><span id="sec"></span></div>${r?'':'<div class="bar"><i id="fill"></i></div>'}
+  <h2>${q[L==='lv'?2:1]}</h2>
+  <div class="opts">${st.ord.map((o,i)=>`<button data-i="${i}" ${r||!can||pick!==null?'disabled':''} class="o${i} ${r?(o===0?'pick':'dim'):pick===i?'pick':pick!==null?'dim':''}">${ico(i)}<span>${loc(q[3][o])}</span>${r?`<em>${o===0?'✓ ':''}${n(i)}</em>`:''}</button>`).join('')}</div>
+  ${r?(mine?`<p class="big" style="font-size:36px" role="status">${got==null||got<0?t('skip'):st.ord[got]===0?t('ok'):t('no')} +${mine.d|0}</p>`:'')+(role==='host'?board():''):`<div class="meta"><span id="msg" role="status">${pick!==null?t('sent'):''}</span><span id="cnt">${st.cnt|0} / ${st.pl.length} ${t('ans')}</span></div>`}
+  ${role==='host'?`<div class="row">${r?btn('next',st.n+1<st.N?t('next'):t('fin'),'go'):btn('rev',t('rev'))}</div>`:''}`}
+function endView(){const w=[...st.pl].sort((a,b)=>b.p-a.p),top=w.filter(p=>p.p===w[0]?.p);return `<div class="two">${PZ()}<div class="stack"><h1>${top.map(p=>esc(p.n)).join(' + ')} ${top.length===1?t('win'):''}</h1>${board()}<div class="row">${role==='host'?btn('again',t('again'),'go'):''}${btn('quit',t('quit'))}</div></div></div>`}
+function tick(){
+  if(role==='play'&&!seen&&Date.now()-joinT>9000&&$('#find'))$('#find').textContent=t('nf');
+  if(st?.v!=='q')return;const l=Math.max(0,end-Date.now());
+  if($('#fill'))$('#fill').style.width=l/(st.sec*10)+'%';if($('#sec'))$('#sec').textContent=Math.ceil(l/1000);
+  if(!l){if($('#msg')&&pick===null)$('#msg').textContent=t('time');if(role==='host')reveal()}}
+setInterval(tick,200);
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.i)return tap(+b.dataset.i);
+  ({host:hostNew,quit:leave,start,rev:reveal,next:()=>{pick=null;next()},again:()=>restart(),same:()=>restart(),all:()=>restart(true),
+   rst:()=>{$('#dlg').innerHTML=`<h2>${t('rstq')}</h2><p>${t('info')}</p>${btn('same',t('same'),'go')}${btn('all',t('all'))}${btn('shut',t('close'))}`;$('#dlg').showModal()},
+   qr:()=>{$('#dlg').innerHTML=`<div class="stack" style="text-align:center"><h2>${t('lob')}</h2>${qrBox()}${btn('shut',t('close'),'go')}</div>`;$('#dlg').showModal()},
+   chg:()=>{ls.d('pz-url');if($('#dlg').open)$('#dlg').close();key='';draw()},
+   lang:()=>{L=L==='lv'?'en':'lv';ls.p('pz-lang',L);key='';draw()},
+   copy:()=>navigator.clipboard?.writeText(link()).then(()=>b.textContent=t('copied'),()=>{}),
+   pts:()=>{$('#dlg').innerHTML=`<h2>${t('pts')}</h2><div id="brd">${board()}</div>${btn('shut',t('close'),'go')}`;$('#dlg').showModal()},
+   shut:()=>$('#dlg').close()})[b.id]?.()});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='uf'){const u=$('#ui').value.trim().split('#')[0];if(!/^https?:\/\/[^\s/]+\.[^\s]+/.test(u))return $('#um').textContent=t('bad');ls.p('pz-url',u);if($('#dlg').open)$('#dlg').close();key='';return draw()}
+  if(e.target.id==='cf'){code=$('#ci').value;draw()}else playJoin($('#ni').value.trim()||'?')});
+document.addEventListener('change',e=>{if(role!=='host'||H.v!=='lobby')return;const x=e.target;
+  if(x.id==='num')H.num=+x.value;else if(x.id==='secs')H.sec=+x.value;
+  else if(x.id==='play'){H.play=x.checked;if(x.checked)addP('host',ls.g('pz-name')||(L==='lv'?'Vadītājs':'Host'));else delete H.pl.host}
+  else if(x.id==='hn'){addP('host',x.value);ls.p('pz-name',H.pl.host.n)}
+  else if(x.id.startsWith('c-')){const c=x.id[2];H.cats=x.checked?[...H.cats,c]:H.cats.filter(y=>y!==c);if(!H.cats.length)H.cats=[c]}
+  // let a tap on Start finish before the lobby is redrawn
+  setTimeout(()=>{if(H?.v==='lobby')pub()},250)});
+const fromHash=()=>{const h=location.hash.slice(1);if(/^\d{5}$/.test(h)&&role==='home'){code=h;draw()}};
+addEventListener('hashchange',fromHash);
+const old=ls.g('pz-host',ses);
+if(old&&!location.hash){H=old;code=H.code;role='host';me='host';pick=H.ans.host?.a??null;pub();hostOpen(+code[0])}else{draw();fromHash()}
+}</script></body></html>
