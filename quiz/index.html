@@ -133,8 +133,8 @@ const Q=[
 ['j','Which church’s tower is now a museum and viewpoint in Jelgava?','Kuras baznīcas tornī Jelgavā tagad ir muzejs un skatu laukums?',[['Holy Trinity','Svētās Trīsvienības'],['St Peter’s','Svētā Pētera'],['St James’s','Svētā Jēkaba'],['St Gertrude’s','Svētās Ģertrūdes']]],
 ['j','Which other Rastrelli palace was the Dukes of Courland’s summer home?','Kura Rastrelli pils bija Kurzemes hercogu vasaras mītne?',[['Rundāle Palace','Rundāles pils'],['Cēsis Castle','Cēsu pils'],['Turaida Castle','Turaidas pils'],['Riga Castle','Rīgas pils']]],
 ];
-const T={en:{tag:'A live quiz of Latvian songs, Christmas, food, Riga and Jelgava. Everyone answers on their own phone.',host:'Host a game',or:'Joining? Enter the game code',join:'Join',code:'Game code',name:'Your name',lob:'Scan to join',at:'or enter this code on the same page',qs:'Questions',sec:'Seconds each',s:'Songs',x:'Christmas',f:'Food',r:'Riga',j:'Jelgava',fresh:'unseen questions left in these topics',me:'I’m playing too',start:'Start quiz',pts:'Points',close:'Close',none:'No players yet',wait:'You’re in! Watch for the first question.',sent:'Answer locked in',time:'Time’s up',ok:'Correct!',no:'Not this time',skip:'No answer',next:'Next question',fin:'Show the winner',rev:'Reveal answer',win:'wins!',again:'Play again',conn:'Connecting…',lost:'No connection for guests here. Put this page online (https) so phones can join. You can still play solo.',ans:'answered',quit:'Leave',find:'Looking for the game…',nf:'Game not found yet. Check the code and that the host’s page is open.',vis:'Use first names or nicknames: the game runs over a public relay.',q:'Question',copy:'Copy link',copied:'Copied',rst:'Restart',rstq:'Restart the game?',same:'Restart, keep players',all:'Reset everything',info:'Restart sets all points to 0. Reset also removes all players, who then join again with the same QR code.',addr:'Web address of this page, once it is online',chg:'Change address',gen:'Generate QR code',need:'Phones can’t open a file on your device. Upload this page, paste its address here and the QR code appears.',bad:'Enter a full address starting with https://'},
-lv:{tag:'Tiešsaistes viktorīna par latviešu dziesmām, Ziemassvētkiem, ēdieniem, Rīgu un Jelgavu. Katrs atbild savā telefonā.',host:'Sākt jaunu spēli',or:'Pievienojies? Ievadi spēles kodu',join:'Pievienoties',code:'Spēles kods',name:'Tavs vārds',lob:'Noskenē un piedalies',at:'vai ievadi šo kodu tajā pašā lapā',qs:'Jautājumi',sec:'Sekundes katram',s:'Dziesmas',x:'Ziemassvētki',f:'Ēdieni',r:'Rīga',j:'Jelgava',fresh:'vēl neredzēti jautājumi šajās tēmās',me:'Es arī spēlēju',start:'Sākt viktorīnu',pts:'Punkti',close:'Aizvērt',none:'Vēl nav spēlētāju',wait:'Tu esi spēlē! Gaidi pirmo jautājumu.',sent:'Atbilde pieņemta',time:'Laiks beidzies',ok:'Pareizi!',no:'Šoreiz ne',skip:'Nav atbildes',next:'Nākamais jautājums',fin:'Rādīt uzvarētāju',rev:'Rādīt atbildi',win:'uzvar!',again:'Spēlēt vēlreiz',conn:'Savienojas…',lost:'Viesi šeit nevar pievienoties. Ievieto lapu internetā (https). Vari spēlēt viens.',ans:'atbildēja',quit:'Iziet',find:'Meklē spēli…',nf:'Spēle vēl nav atrasta. Pārbaudi kodu un vai vadītāja lapa ir atvērta.',vis:'Izmanto vārdu vai segvārdu: spēle notiek caur publisku serveri.',q:'Jautājums',copy:'Kopēt saiti',copied:'Nokopēts',rst:'No jauna',rstq:'Sākt spēli no jauna?',same:'No jauna, paturēt spēlētājus',all:'Atiestatīt visu',info:'Sākot no jauna, visi punkti kļūst 0. Atiestatot tiek noņemti arī spēlētāji, un viņi pievienojas vēlreiz ar to pašu QR kodu.',addr:'Šīs lapas adrese internetā',chg:'Mainīt adresi',gen:'Izveidot QR kodu',need:'Telefoni nevar atvērt failu tavā ierīcē. Augšupielādē šo lapu, ielīmē tās adresi, un parādīsies QR kods.',bad:'Ievadi pilnu adresi, kas sākas ar https://'}};
+const T={en:{tag:'A live quiz of Latvian songs, Christmas, food, Riga and Jelgava. Everyone answers on their own phone.',host:'Host a game',or:'Joining? Enter the game code',join:'Join',code:'Game code',name:'Your name',lob:'Scan to join',at:'or enter this code on the same page',qs:'Questions per round',nx:'Next question in',px:'Points in',sofar:'Points after',qn:'questions',cq:'Continue with new questions?',cont:'Continue',stop:'Finish game',hw:'Waiting for the host to continue…',sec:'Seconds each',s:'Songs',x:'Christmas',f:'Food',r:'Riga',j:'Jelgava',fresh:'unseen questions left in these topics',me:'I’m playing too',start:'Start quiz',pts:'Points',close:'Close',none:'No players yet',wait:'You’re in! Watch for the first question.',sent:'Answer locked in',time:'Time’s up',ok:'Correct!',no:'Not this time',skip:'No answer',next:'Next question',fin:'Show points',rev:'Reveal answer',win:'wins!',again:'Play again',conn:'Connecting…',lost:'No connection for guests here. Put this page online (https) so phones can join. You can still play solo.',ans:'answered',quit:'Leave',find:'Looking for the game…',nf:'Game not found yet. Check the code and that the host’s page is open.',vis:'Use first names or nicknames: the game runs over a public relay.',q:'Question',copy:'Copy link',copied:'Copied',rst:'Restart',rstq:'Restart the game?',same:'Restart, keep players',all:'Reset everything',info:'Restart sets all points to 0. Reset also removes all players, who then join again with the same QR code.',addr:'Web address of this page, once it is online',chg:'Change address',gen:'Generate QR code',need:'Phones can’t open a file on your device. Upload this page, paste its address here and the QR code appears.',bad:'Enter a full address starting with https://'},
+lv:{tag:'Tiešsaistes viktorīna par latviešu dziesmām, Ziemassvētkiem, ēdieniem, Rīgu un Jelgavu. Katrs atbild savā telefonā.',host:'Sākt jaunu spēli',or:'Pievienojies? Ievadi spēles kodu',join:'Pievienoties',code:'Spēles kods',name:'Tavs vārds',lob:'Noskenē un piedalies',at:'vai ievadi šo kodu tajā pašā lapā',qs:'Jautājumi vienā kārtā',nx:'Nākamais jautājums pēc',px:'Punkti pēc',sofar:'Punkti. Atbildēti jautājumi:',qn:'',cq:'Vai turpināt ar jauniem jautājumiem?',cont:'Turpināt',stop:'Beigt spēli',hw:'Gaidām, kad vadītājs turpinās…',sec:'Sekundes katram',s:'Dziesmas',x:'Ziemassvētki',f:'Ēdieni',r:'Rīga',j:'Jelgava',fresh:'vēl neredzēti jautājumi šajās tēmās',me:'Es arī spēlēju',start:'Sākt viktorīnu',pts:'Punkti',close:'Aizvērt',none:'Vēl nav spēlētāju',wait:'Tu esi spēlē! Gaidi pirmo jautājumu.',sent:'Atbilde pieņemta',time:'Laiks beidzies',ok:'Pareizi!',no:'Šoreiz ne',skip:'Nav atbildes',next:'Nākamais jautājums',fin:'Rādīt punktus',rev:'Rādīt atbildi',win:'uzvar!',again:'Spēlēt vēlreiz',conn:'Savienojas…',lost:'Viesi šeit nevar pievienoties. Ievieto lapu internetā (https). Vari spēlēt viens.',ans:'atbildēja',quit:'Iziet',find:'Meklē spēli…',nf:'Spēle vēl nav atrasta. Pārbaudi kodu un vai vadītāja lapa ir atvērta.',vis:'Izmanto vārdu vai segvārdu: spēle notiek caur publisku serveri.',q:'Jautājums',copy:'Kopēt saiti',copied:'Nokopēts',rst:'No jauna',rstq:'Sākt spēli no jauna?',same:'No jauna, paturēt spēlētājus',all:'Atiestatīt visu',info:'Sākot no jauna, visi punkti kļūst 0. Atiestatot tiek noņemti arī spēlētāji, un viņi pievienojas vēlreiz ar to pašu QR kodu.',addr:'Šīs lapas adrese internetā',chg:'Mainīt adresi',gen:'Izveidot QR kodu',need:'Telefoni nevar atvērt failu tavā ierīcē. Augšupielādē šo lapu, ielīmē tās adresi, un parādīsies QR kods.',bad:'Ievadi pilnu adresi, kas sākas ar https://'}};
 const CATS=['s','x','f','r','j'];
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const $=s=>document.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -188,23 +188,27 @@ let used=(ls.g('pz-used')||[]).filter(i=>Q[i]);
 const inCats=()=>Q.map((q,i)=>i).filter(i=>H.cats.includes(Q[i][0]));
 const unseen=()=>inCats().filter(i=>!used.includes(i));
 function ask(){const id=H.deck[H.n];used=[...used.filter(i=>i!==id),id];ls.p('pz-used',used);H.v='q';H.k++;H.ans={};H.ord=shuf([0,1,2,3]);H.end=Date.now()+H.sec*1000;pub()}
-function reveal(){if(H.v!=='q')return;H.v='r';
+const NEXT_AFTER=10; // seconds the correct answer stays on screen
+function reveal(){if(H.v!=='q')return;H.v='r';H.end=Date.now()+NEXT_AFTER*1000;
   for(const[id,p]of Object.entries(H.pl)){const a=H.ans[id];p.d=a&&H.ord[a.a]===0?500+Math.round(500*a.left/(H.sec*1000)):0;p.p+=p.d}pub()}
-function start(){const pool=inCats(),fresh=shuf(unseen()).slice(0,H.num);
+function deal(){const pool=inCats(),fresh=shuf(unseen()).slice(0,H.num);
   // everything seen: refill with the questions asked longest ago
-  H.deck=shuf([...fresh,...used.filter(i=>pool.includes(i)).slice(0,H.num-fresh.length)]);
+  return shuf([...fresh,...used.filter(i=>pool.includes(i)).slice(0,H.num-fresh.length)])}
+function start(){H.deck=deal();
   for(const p of Object.values(H.pl))p.p=p.d=0;H.n=0;ask();
   navigator.wakeLock?.request('screen').catch(()=>{})}
 function restart(all){pick=null;H.v='lobby';H.k++;H.n=0;H.ans={};H.deck=[];
   if(all){H.pl={};H.play=false}else for(const p of Object.values(H.pl))p.p=p.d=0;
   $('#dlg').close();pub()}
-const next=()=>{if(H.n+1<H.deck.length){H.n++;ask()}else{H.v='end';pub()}};
+const next=()=>{if(H.n+1<H.deck.length){H.n++;ask()}else{H.v='pause';pub()}};
+// after a round: keep the points and add another round of questions
+const more=()=>{if(H.v!=='pause')return;pick=null;H.deck.push(...deal());H.n++;ask()};
 
 /* ---------- player ---------- */
 function playJoin(name){me=ls.g('pz-id');if(!/^[a-z0-9]{6,20}$/.test(me||'')){me=Array.from({length:12},()=>(Math.random()*36|0).toString(36)).join('');ls.p('pz-id',me)}
   ls.p('pz-name',name);role='play';st=null;seen=inG=false;joinT=Date.now();key='';draw();
   const url=BROKERS[+code[0]];if(!online()||!url)return;
-  cl=open(url,'state',(tp,m)=>{if(!m||!['lobby','q','r','end'].includes(m.v)||!Array.isArray(m.pl))return;
+  cl=open(url,'state',(tp,m)=>{if(!m||!['lobby','q','r','pause','end'].includes(m.v)||!Array.isArray(m.pl))return;
     if((m.v==='q'||m.v==='r')&&(!Q[m.id]||!Array.isArray(m.ord)||m.ord.length!==4||m.ord.some(o=>![0,1,2,3].includes(o))))return;
     if(m.pl.some(p=>p.id===me))inG=true;
     else if(inG){const c=cl;cl=null;c.end();role='home';st=null;pick=null;key='';if($('#dlg').open)$('#dlg').close();return draw()} // host reset: join again
@@ -227,11 +231,11 @@ function draw(){
   if($('#dlg').open&&$('#brd'))$('#brd').innerHTML=board();
   const inGame=st&&(st.v==='q'),k=[role,L,st?.k,st?.v,pick].join();
   if(inGame&&k===key){$('#cnt').textContent=(st.cnt|0)+' / '+st.pl.length+' '+t('ans');return}
-  if(inGame&&key.split(',')[3]!=='q'&&$('#dlg').open)$('#dlg').close();
+  if(inGame&&key.split(',')[3]!=='q'&&$('#dlg').open&&$('#brd'))$('#dlg').close();
   key=k;const f=document.activeElement,keep=app.contains(f)&&f.matches('input:not([type=checkbox])')&&[f.id,f.value];
   if(role==='home')app.innerHTML=/^\d{5}$/.test(code)?nameView():homeView();
   else if(!st)app.innerHTML=`<h2 id="find">${t('find')}</h2><p class="note">${esc(code)}</p><div>${btn('quit',t('quit'))}</div>`;
-  else app.innerHTML=({lobby:role==='host'?hostLobby:waitView,q:qView,r:qView,end:endView})[st.v]();
+  else app.innerHTML=({lobby:role==='host'?hostLobby:waitView,q:qView,r:qView,pause:pauseView,end:endView})[st.v]();
   if(keep&&$('#'+keep[0])){const i=$('#'+keep[0]);i.value=keep[1];i.focus()}
   tick()}
 const homeView=()=>`<div class="two">${PZ()}<div class="stack"><h1>Puzurs</h1><p>${t('tag')}</p>${btn('host',t('host'),'go')}<form id="cf" class="stack"><label>${t('or')}<input id="ci" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" required autocomplete="off" placeholder="00000"></label><button>${t('join')}</button></form></div></div>`;
@@ -247,12 +251,15 @@ function qView(){const q=Q[st.id],r=st.v==='r',mine=st.pl.find(p=>p.id===me),can
   return `<div class="meta"><span>${t('q')} ${(st.n|0)+1} / ${st.N|0} · ${t(q[0])}</span><span id="sec"></span></div>${r?'':'<div class="bar"><i id="fill"></i></div>'}
   <h2>${q[L==='lv'?2:1]}</h2>
   <div class="opts">${st.ord.map((o,i)=>`<button data-i="${i}" ${r||!can||pick!==null?'disabled':''} class="o${i} ${r?(o===0?'pick':'dim'):pick===i?'pick':pick!==null?'dim':''}">${ico(i)}<span>${loc(q[3][o])}</span>${r?`<em>${o===0?'✓ ':''}${n(i)}</em>`:''}</button>`).join('')}</div>
-  ${r?(mine?`<p class="big" style="font-size:36px" role="status">${got==null||got<0?t('skip'):st.ord[got]===0?t('ok'):t('no')} +${mine.d|0}</p>`:'')+(role==='host'?board():''):`<div class="meta"><span id="msg" role="status">${pick!==null?t('sent'):''}</span><span id="cnt">${st.cnt|0} / ${st.pl.length} ${t('ans')}</span></div>`}
+  ${r?(mine?`<p class="big" style="font-size:36px" role="status">${got==null||got<0?t('skip'):st.ord[got]===0?t('ok'):t('no')} +${mine.d|0}</p>`:'')+'<p id="auto"></p>'+(role==='host'?board():''):`<div class="meta"><span id="msg" role="status">${pick!==null?t('sent'):''}</span><span id="cnt">${st.cnt|0} / ${st.pl.length} ${t('ans')}</span></div>`}
   ${role==='host'?`<div class="row">${r?btn('next',st.n+1<st.N?t('next'):t('fin'),'go'):btn('rev',t('rev'))}</div>`:''}`}
+const pauseView=()=>`<h2>${t('sofar')} ${st.N|0} ${t('qn')}</h2>${board()}${role==='host'?`<p>${t('cq')}</p><div class="row">${btn('more',t('cont'),'go')}${btn('stop',t('stop'))}</div>`:`<p>${t('hw')}</p>`}`;
 function endView(){const w=[...st.pl].sort((a,b)=>b.p-a.p),top=w.filter(p=>p.p===w[0]?.p);return `<div class="two">${PZ()}<div class="stack"><h1>${top.map(p=>esc(p.n)).join(' + ')} ${top.length===1?t('win'):''}</h1>${board()}<div class="row">${role==='host'?btn('again',t('again'),'go'):''}${btn('quit',t('quit'))}</div></div></div>`}
 function tick(){
   if(role==='play'&&!seen&&Date.now()-joinT>9000&&$('#find'))$('#find').textContent=t('nf');
-  if(st?.v!=='q')return;const l=Math.max(0,end-Date.now());
+  const l=Math.max(0,end-Date.now());
+  if(st?.v==='r'){if($('#auto'))$('#auto').textContent=t(st.n+1<st.N?'nx':'px')+' '+Math.ceil(l/1000)+' s';if(!l&&role==='host'){pick=null;next()}return}
+  if(st?.v!=='q')return;
   if($('#fill'))$('#fill').style.width=l/(st.sec*10)+'%';if($('#sec'))$('#sec').textContent=Math.ceil(l/1000);
   if(!l){if($('#msg')&&pick===null)$('#msg').textContent=t('time');if(role==='host')reveal()}}
 setInterval(tick,200);
@@ -260,7 +267,7 @@ setInterval(tick,200);
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.i)return tap(+b.dataset.i);
-  ({host:hostNew,quit:leave,start,rev:reveal,next:()=>{pick=null;next()},again:()=>restart(),same:()=>restart(),all:()=>restart(true),
+  ({host:hostNew,quit:leave,start,rev:reveal,next:()=>{if(H.v==='r'){pick=null;next()}},more,stop:()=>{H.v='end';pub()},again:()=>restart(),same:()=>restart(),all:()=>restart(true),
    rst:()=>{$('#dlg').innerHTML=`<h2>${t('rstq')}</h2><p>${t('info')}</p>${btn('same',t('same'),'go')}${btn('all',t('all'))}${btn('shut',t('close'))}`;$('#dlg').showModal()},
    qr:()=>{$('#dlg').innerHTML=`<div class="stack" style="text-align:center"><h2>${t('lob')}</h2>${qrBox()}${btn('shut',t('close'),'go')}</div>`;$('#dlg').showModal()},
    chg:()=>{ls.d('pz-url');if($('#dlg').open)$('#dlg').close();key='';draw()},
